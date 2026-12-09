@@ -69,7 +69,6 @@ h2{font-size:clamp(20px,5vw,30px);text-align:center}
 .question.pop{animation:qpop .35s}
 @keyframes qpop{from{transform:translateX(-50%) scale(.6);opacity:0}to{transform:translateX(-50%) scale(1);opacity:1}}
 
-/* ป้ายคอมโบ (ติดมุมกล่องโจทย์) */
 .combo-badge{position:absolute;top:-16px;right:-22px;rotate:8deg;display:none;background:linear-gradient(135deg,#ff9f1c,#ef233c);color:#fff;padding:2px 10px;border-radius:999px;border:2px solid #fff;font-weight:800;font-size:clamp(11px,2.8vw,16px);white-space:nowrap;box-shadow:0 0 14px rgba(255,120,0,.9);text-shadow:0 1px 2px rgba(0,0,0,.4)}
 .combo-badge.show{display:block;animation:comboPop .45s}
 @keyframes comboPop{0%{scale:.3}60%{scale:1.3}100%{scale:1}}
@@ -185,6 +184,16 @@ h2{font-size:clamp(20px,5vw,30px);text-align:center}
 .countdown span{animation:cd .8s}
 @keyframes cd{from{scale:2;opacity:0}to{scale:1;opacity:1}}
 
+/* ---------- Leaderboard Table ---------- */
+.lb-box{width:100%;max-width:560px;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.2);border-radius:20px;padding:16px;max-height:55vh;overflow-y:auto}
+.lb-row{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.06);margin-bottom:8px;font-size:clamp(14px,3.8vw,18px)}
+.lb-row.top1{background:rgba(255,214,10,.25);border:1px solid #ffd60a}
+.lb-row.top2{background:rgba(192,192,192,.2)}
+.lb-row.top3{background:rgba(205,127,50,.2)}
+.lb-rank{font-weight:800;width:32px;text-align:center}
+.lb-name{flex:1;display:flex;align-items:center;gap:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb-score{font-weight:800;color:#ffd60a}
+
 /* ---------- Result ---------- */
 .result-card{background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.25);border-radius:24px;padding:20px 28px;text-align:center;min-width:min(320px,88vw)}
 .result-card.win{border-color:#ffd60a;box-shadow:0 0 30px rgba(255,214,10,.5)}
@@ -211,10 +220,13 @@ h2{font-size:clamp(20px,5vw,30px);text-align:center}
     <h1>AR Math Battle</h1>
     <p class="sub">เกมคณิตศาสตร์ AR · บวก ลบ คูณ หาร ผ่านกล้องมือถือ</p>
     <div class="row">
-      <div class="mode-card" data-mode="single"><div class="ico">😈</div><h3>โหมดเล่นคนเดียว</h3><p>ล้มบอสราชาปีศาจใน 10 ข้อ<br>ตอบไวโจมตีแรง ตอบถูกติดกันได้คอมโบ!</p></div>
-      <div class="mode-card" data-mode="versus"><div class="ico">⚔️</div><h3>โหมด 1-1</h3><p>2 คนเครื่องเดียว จอซ้าย-ขวา<br>ตอบไวโจมตีแรง ตอบผิดเสีย HP ตัวเอง!</p></div>
+      <div class="mode-card" data-mode="single"><div class="ico">😈</div><h3>โหมดเล่นคนเดียว</h3><p>ล้มบอสราชาปีศาจ (HP 2,000)<br>สะสมคะแนนลงกระดานผู้นำ</p></div>
+      <div class="mode-card" data-mode="versus"><div class="ico">⚔️</div><h3>โหมด 1-1</h3><p>2 คนเครื่องเดียว จอซ้าย-ขวา<br>HP คนละ 2,000 ลด HP คู่แข่ง!</p></div>
     </div>
-    <button class="btn ghost" id="camBtn">📷 เปิดกล้อง AR</button>
+    <div class="row">
+      <button class="btn ghost" id="homeLbBtn">🏆 กระดานผู้นำ</button>
+      <button class="btn ghost" id="camBtn">📷 เปิดกล้อง AR</button>
+    </div>
     <p class="sub" style="font-size:13px">* ต้องเปิดผ่าน https:// หรือ localhost จึงจะใช้กล้องได้</p>
   </div></section>
 
@@ -242,6 +254,16 @@ h2{font-size:clamp(20px,5vw,30px);text-align:center}
     </div>
   </div></section>
 
+  <!-- กระดานผู้นำ -->
+  <section class="screen" id="leaderboard"><div class="inner">
+    <h2>🏆 10 อันดับผู้พิชิตบอส</h2>
+    <div class="row" id="lbTabs"></div>
+    <div class="lb-box" id="lbList"></div>
+    <div class="row">
+      <button class="btn ghost" id="lbBackBtn">← กลับหน้าหลัก</button>
+    </div>
+  </div></section>
+
   <!-- เกม -->
   <section class="screen" id="game">
     <div id="arenas"></div>
@@ -266,7 +288,7 @@ const CHARACTERS = [
   {id:'octopus', name:'หมึก',     emoji:'🐙', color:'#e76f51', atk:'💧'},
   {id:'panther', name:'เสือดำ',   emoji:'🐆', color:'#adb5bd', atk:'⚡', dark:true},
   {id:'frog',    name:'กบ',       emoji:'🐸', color:'#8ac926', atk:'🍃'},
-  {id:'croc',    name:'จระเข้',   emoji:'🐊', color:'#6a994e', atk:'🦷'} // ตัวที่ 10 (เปลี่ยนได้)
+  {id:'croc',    name:'จระเข้',   emoji:'🐊', color:'#6a994e', atk:'🦷'}
 ];
 const CATS = [
   {id:'add', name:'การบวก', ico:'➕'},
@@ -281,37 +303,10 @@ const LEVELS = {
   hard:   {name:'ยาก',     ico:'💀', max:100000, min:1000, mult:2}
 };
 
-/* ---- บอสโหมดเดี่ยว (ตัวเดียว) ---- */
-const BOSS = {name:'ราชาปีศาจ', emoji:'😈', hp:2200};   // HP คูณตามระดับ (ง่าย ×1 / ปานกลาง ×1.5 / ยาก ×2)
-
-/* ---- ค่าการต่อสู้โหมดเดี่ยว (ปรับได้) ---- */
-const BATTLE = {
-  qtime: 45,          // วินาทีต่อข้อ
-  maxDmg: 150,        // ดาเมจเมื่อตอบทันที (ก่อนคูณระดับ/คอมโบ)
-  minDmg: 20,         // ดาเมจเมื่อตอบตอนเวลาใกล้หมด
-  critRatio: .8,      // เหลือเวลา ≥ 80% = คริติคอล
-  playerHP: 100,      // HP ผู้เล่น
-  demonHit: 20,       // บอสโจมตีปกติ
-  rageAt: .3,         // บอสคลั่งเมื่อ HP เหลือ ≤ 30%
-  rageHit: 30,        // บอสโจมตีตอนคลั่ง
-  clearBonus: true    // ปราบบอสก่อนครบ 10 ข้อ ได้โบนัสข้อที่เหลือ (ข้อละ maxDmg)
-};
-
-/* ---- ค่าการต่อสู้โหมด 1-1 (ปรับได้) ---- */
-const VERSUS = {
-  rounds: 10,          // จำนวนข้อ
-  qtime: 45,           // วินาทีต่อข้อ
-  hp: 2200,            // HP เริ่มต้นของแต่ละฝั่ง
-  maxDmg: 150,         // ดาเมจเมื่อตอบทันที
-  minDmg: 20,          // ดาเมจเมื่อตอบตอนเวลาใกล้หมด
-  critRatio: .8,       // เหลือเวลา ≥ 80% = คริติคอล
-  wrongPenalty: 50,    // ตอบผิด เสีย HP ตัวเอง
-  timeoutPenalty: 50,  // หมดเวลา เสีย HP ตัวเอง (ตั้ง 0 = ไม่หัก)
-  sameQuestion: false  // true = ทั้ง 2 ฝั่งได้โจทย์เดียวกัน
-};
-
-/* ---- ระบบคอมโบ (ใช้ทั้ง 2 โหมด) ---- */
-const COMBO = { step: .25, max: 2 };   // คอมโบ 2 = ×1.25, 3 = ×1.5, 4 = ×1.75, 5+ = ×2
+const BOSS = {name:'ราชาปีศาจ', emoji:'😈', hp:2000};
+const BATTLE = { qtime:45, maxDmg:150, minDmg:20, critRatio:.8, playerHP:100, demonHit:20, rageAt:.3, rageHit:30, clearBonus:true };
+const VERSUS = { rounds:10, qtime:45, hp:2000, maxDmg:150, minDmg:20, critRatio:.8, wrongPenalty:50, timeoutPenalty:50, sameQuestion:false };
+const COMBO = { step: .25, max: 2 };
 const comboMult = c => Math.min(COMBO.max, 1 + COMBO.step*Math.max(0, c-1));
 const multText  = c => Number(comboMult(c).toFixed(2));
 
@@ -339,6 +334,55 @@ const charById = id => CHARACTERS.find(c=>c.id===id);
 const nPlayers = () => state.mode==='single' ? 1 : 2;
 function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active', s.id===id)); }
 function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'),2600); }
+
+/* ================== Leaderboard ================== */
+const lbKey = (cat, lvl) => `armath_lb_v2_${cat}_${lvl}`;
+function getLeaderboard(cat, lvl){
+  try{ return JSON.parse(store.get(lbKey(cat,lvl)) || '[]'); }catch(e){ return []; }
+}
+function addLeaderboard(cat, lvl, entry){
+  let list = getLeaderboard(cat, lvl);
+  list.push(entry);
+  list.sort((a,b)=>b.score - a.score);
+  list = list.slice(0, 10);
+  store.set(lbKey(cat,lvl), JSON.stringify(list));
+  return list.findIndex(x=>x===entry) + 1; // ได้อันดับที่เท่าไหร่ (1-10 หรือ 0 ถ้าไม่ติด)
+}
+
+let lbCat='add', lbLvl='easy';
+function renderLeaderboard(){
+  const tabs=$('#lbTabs'); tabs.innerHTML='';
+  CATS.forEach(c=>{
+    const b=document.createElement('button'); b.className='btn'+(lbCat===c.id?'':' ghost');
+    b.style.padding='8px 14px'; b.style.fontSize='15px';
+    b.textContent=`${c.ico} ${c.name}`;
+    b.onclick=()=>{ lbCat=c.id; renderLeaderboard(); }; tabs.appendChild(b);
+  });
+  const lvls=$('#lbTabs');
+  Object.entries(LEVELS).forEach(([k,L])=>{
+    const b=document.createElement('button'); b.className='btn'+(lbLvl===k?'':' ghost');
+    b.style.padding='8px 14px'; b.style.fontSize='15px';
+    b.textContent=`${L.ico} ${L.name}`;
+    b.onclick=()=>{ lbLvl=k; renderLeaderboard(); }; tabs.appendChild(b);
+  });
+  const list = getLeaderboard(lbCat, lbLvl);
+  const box=$('#lbList');
+  if(!list.length){
+    box.innerHTML=`<p class="sub" style="padding:24px 0">ยังไม่มีประวัติการทำดาเมจในหมวดนี้</p>`;
+    return;
+  }
+  box.innerHTML = list.map((item,i)=>{
+    const rank=i+1, c=charById(item.char);
+    const cls = rank===1?'top1':rank===2?'top2':rank===3?'top3':'';
+    return `<div class="lb-row ${cls}">
+      <div class="lb-rank">${rank===1?'👑':rank===2?'🥈':rank===3?'🥉':'#'+rank}</div>
+      <div class="lb-name"><span class="e${c&&c.dark?' dark':''}">${c?c.emoji:'👤'}</span><span>${esc(item.name)}</span></div>
+      <div class="lb-score">💥 ${fmt(item.score)}</div>
+    </div>`;
+  }).join('');
+}
+$('#homeLbBtn').onclick=()=>{ lbCat=state.cat; lbLvl=state.level; renderLeaderboard(); show('leaderboard'); };
+$('#lbBackBtn').onclick=()=>show('home');
 
 /* ================== เสียง ================== */
 let actx;
@@ -679,7 +723,6 @@ $('#setupNext').onclick=()=>{
 };
 
 /* ================== หน้าเลือกหมวด/ระดับ ================== */
-const bestKey = () => `armath_boss_best_${state.cat}_${state.level}`;
 function renderStage(){
   const bar=$('#playersBar'); bar.innerHTML='';
   state.players.slice(0,nPlayers()).forEach((p,i)=>{
@@ -702,9 +745,8 @@ function renderStage(){
   });
   const L=LEVELS[state.level];
   if(state.mode==='single'){
-    const best=+(store.get(bestKey())||0);
     const lo=Math.round(BATTLE.minDmg*L.mult), hi=Math.round(BATTLE.maxDmg*L.mult);
-    $('#ruleText').textContent=`บอส ${BOSS.emoji} ${BOSS.name} HP ${fmt(Math.round(BOSS.hp*L.mult))} · ${TOTAL_Q} ข้อ ข้อละ ${BATTLE.qtime} วินาที · ดาเมจ ${lo}–${hi} (ยิ่งไวยิ่งแรง) · ตอบถูกติดกันได้คอมโบสูงสุด ×${COMBO.max} · ตอบผิด/หมดเวลา โดนบอสโจมตี -${BATTLE.demonHit} HP (คลั่ง -${BATTLE.rageHit}) · สถิติสูงสุด: ${fmt(best)}`;
+    $('#ruleText').textContent=`บอส ${BOSS.emoji} ${BOSS.name} HP ${fmt(Math.round(BOSS.hp*L.mult))} · ${TOTAL_Q} ข้อ ข้อละ ${BATTLE.qtime} วินาที · ดาเมจ ${lo}–${hi} (ยิ่งไวยิ่งแรง) · ตอบถูกติดกันได้คอมโบสูงสุด ×${COMBO.max} · ตอบผิด/หมดเวลา โดนบอสโจมตี -${BATTLE.demonHit} HP (คลั่ง -${BATTLE.rageHit}) · บันทึกคะแนนลงกระดานผู้นำ 10 อันดับ`;
   }else{
     const V=VERSUS;
     $('#ruleText').textContent=`ต่อสู้กัน ${V.rounds} ข้อ · ข้อละ ${V.qtime} วินาที · HP คนละ ${fmt(V.hp)} · ตอบถูกโจมตีคู่แข่ง ${V.minDmg}–${V.maxDmg} (ยิ่งไวยิ่งแรง) · คอมโบสูงสุด ×${COMBO.max} · ตอบผิด -${V.wrongPenalty} HP ตัวเอง${V.timeoutPenalty?` · หมดเวลา -${V.timeoutPenalty} HP`:''} · HP หมดก่อนแพ้ · ผู้เล่น 1 ซ้าย / ผู้เล่น 2 ขวา`;
@@ -817,8 +859,14 @@ function runSingle(el){
   }
   function finish(won){
     clearInterval(timer); endSession();
-    showSingleResult({dealt, bonus, score:dealt+bonus, correct, wrong, answered:qi, maxHit, maxCombo,
-                      won, ko:php<=0, hp:php, bhp, bossMax});
+    const finalScore = dealt + bonus;
+    const rank = addLeaderboard(state.cat, state.level, {
+      name: state.players[0].name,
+      char: state.players[0].char,
+      score: finalScore
+    });
+    showSingleResult({dealt, bonus, score:finalScore, correct, wrong, answered:qi, maxHit, maxCombo,
+                      won, ko:php<=0, hp:php, bhp, bossMax, rank});
   }
   countdown(nextQ);
 }
@@ -832,7 +880,6 @@ function runVersus(hudEl, leftEl, rightEl){
     new Arena(rightEl, state.players[1], ok=>onAns(1,ok), {duel:true})
   ];
 
-  // แถบ HUD ด้านบน: HP ซ้าย | ข้อ + เวลา | HP ขวา
   const sideHTML = cls => `<div class="dh-side ${cls}"><div class="hpname"><span class="n"></span><span class="h"></span></div>
     <div class="hpbar"><div class="hpfill player-fill"></div></div></div>`;
   hudEl.innerHTML = `${sideHTML('left')}<div class="dh-mid"><div class="dh-round"></div><div class="dh-clock"></div></div>${sideHTML('right')}<div class="timerbar"></div>`;
@@ -856,14 +903,12 @@ function runVersus(hudEl, leftEl, rightEl){
     H.bar.style.width=ratio(t)*100+'%'; H.bar.classList.toggle('low', ratio(t)<.3);
     A.forEach((a,i)=>{ if(!P[i].done) a.setInfo(`⚔️ ${calc(t, P[i].combo+1)}`); });
   }
-  // ตอบผิด/หมดเวลา: คอมโบขาด + เสีย HP ตัวเอง
   function penalize(i, n){
     const s=P[i], had=s.combo;
     s.combo=0; A[i].setCombo(0);
     if(n>0){ s.hp=Math.max(0,s.hp-n); s.selfDmg+=n; A[i].takeHit(`-${n} HP`, false); updHP(i); }
     return had>=2;
   }
-  // ตรวจว่ามีใคร HP หมดหรือยัง
   function checkKO(){
     const dead=[0,1].filter(i=>P[i].hp<=0);
     if(!dead.length) return false;
@@ -947,11 +992,13 @@ function runVersus(hudEl, leftEl, rightEl){
 function resultButtons(){
   return `<div class="row">
     <button class="btn" id="againBtn">🔁 เล่นอีกครั้ง</button>
+    <button class="btn ghost" id="toLbBtn">🏆 ดูอันดับ</button>
     <button class="btn ghost" id="toStageBtn">เปลี่ยนหมวด/ระดับ</button>
     <button class="btn ghost" id="toHomeBtn">🏠 หน้าหลัก</button></div>`;
 }
 function bindResultButtons(){
   $('#againBtn').onclick=startGame;
+  $('#toLbBtn').onclick=()=>{ lbCat=state.cat; lbLvl=state.level; renderLeaderboard(); show('leaderboard'); };
   $('#toStageBtn').onclick=()=>{ renderStage(); show('stage'); };
   $('#toHomeBtn').onclick=()=>show('home');
 }
@@ -962,12 +1009,11 @@ function catLevelText(){
 function showSingleResult(r){
   const p=state.players[0], c=charById(p.char);
   const stars = r.won ? (r.wrong===0 ? 3 : 2) : (!r.ko && r.bhp<=r.bossMax*.5 ? 1 : 0);
-  const best=+(store.get(bestKey())||0), isNew=r.score>best;
-  if(isNew) store.set(bestKey(), r.score);
   const title = r.won ? `🏆 ปราบ${BOSS.name}สำเร็จ!`
               : r.ko  ? `💀 คุณถูก${BOSS.name}โค่นล้ม!`
               : `⌛ ครบ ${TOTAL_Q} ข้อ แต่บอสยังไม่ล้ม!`;
   const bf=r.bhp/r.bossMax;
+  const rankText = r.rank > 0 ? `<span class="new-best">🎉 ติดอันดับที่ #${r.rank} ในกระดานผู้นำ!</span>` : `(ไม่ติด 10 อันดับแรก)`;
   $('#resultInner').innerHTML=`
     <h2>${title}</h2>
     <div class="result-card${r.won?' win':''}">
@@ -977,12 +1023,12 @@ function showSingleResult(r){
       <div class="stars">${'⭐'.repeat(stars)}${'☆'.repeat(3-stars)}</div>
       <div class="score-label">คะแนน (ดาเมจรวม)</div>
       <div class="score-big">💥 ${fmt(r.score)}</div>
+      <p class="stat">${rankText}</p>
       ${r.bonus?`<p class="stat">ดาเมจ ${fmt(r.dealt)} + โบนัสปราบบอส ${fmt(r.bonus)}</p>`:''}
       <p class="stat">HP บอสคงเหลือ ${fmt(r.bhp)}/${fmt(r.bossMax)}</p>
       <div class="hpbar" style="margin:4px 0 10px"><div class="hpfill demon-fill" style="width:${bf*100}%"></div></div>
       <p class="stat">ตอบถูก ${r.correct} · ผิด/หมดเวลา ${r.wrong} · เล่น ${r.answered}/${TOTAL_Q} ข้อ</p>
       <p class="stat">โจมตีแรงสุด ${fmt(r.maxHit)} · คอมโบสูงสุด 🔥${r.maxCombo} · HP เหลือ ${r.hp}</p>
-      <p class="stat">${isNew?'<span class="new-best">🏅 สถิติใหม่!</span>':'สถิติสูงสุด: '+fmt(best)}</p>
     </div>${resultButtons()}`;
   show('result'); bindResultButtons(); if(r.won) sfx.win();
 }
@@ -1004,7 +1050,7 @@ function showVersusResult(P, w, ko, round){
       <p class="stat">คอมโบสูงสุด 🔥${s.maxCombo} · เสีย HP จากตอบผิด ${fmt(s.selfDmg)}</p></div>`;
   };
   const title = w===-1 ? '🤝 เสมอกัน!' : `🏆 ${esc(state.players[w].name)} ชนะ!`;
-  const how = ko ? (w===-1 ? `ทั้งคู่ HP หมดพร้อมกันในข้อที่ ${round}` : `ชนะน็อก (K.O.) ในข้อที่ ${round}`)
+  const how = ko ? (w===-1 ? `ทั้งคู่ HP หมดพร้อมกันในข้อที่ ${round}` : `ชนะน็อก (K.O.)ในข้อที่ ${round}`)
             : w===-1 ? `ครบ ${VERSUS.rounds} ข้อ HP เหลือเท่ากัน`
             : `ครบ ${VERSUS.rounds} ข้อ ชนะด้วย HP ที่เหลือมากกว่า`;
   $('#resultInner').innerHTML=`<h1>${title}</h1><p class="sub">${how}<br>${catLevelText()}</p>
